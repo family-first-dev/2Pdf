@@ -15,7 +15,7 @@
 <style>
   :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#1f6feb;--danger:#f85149;}
   @media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--card:#fff;--line:#d0d7de;--text:#1f2328;--muted:#59636e;}}
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);
        padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom));}
   header{padding:16px;display:flex;align-items:center;gap:10px}
@@ -26,8 +26,9 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
   .card h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
   button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-  button:disabled{opacity:.5}
+  button.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button:disabled{opacity:.4}
+  a.btn{display:block;text-align:center;text-decoration:none}
   .row{display:flex;gap:8px;flex-wrap:wrap}
   .row > *{flex:1 1 140px}
   label{display:block;font-size:14px;color:var(--muted);margin:8px 0 4px}
@@ -36,27 +37,55 @@
   input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:2px}
   .switch{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--text);margin:0}
   .switch input{width:22px;height:22px}
+  .sortbar{display:flex;gap:8px;align-items:center;margin:4px 0 12px}
+  .sortbar select{flex:1}
+  .sortbar button{flex:0 0 auto;padding:9px 12px}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}
-  .thumb{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
-  .thumb .imgbox{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .thumb img{max-width:100%;max-height:100%;transition:transform .2s}
-  .thumb .num{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;border-radius:6px;padding:1px 6px}
+  .thumb{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);user-select:none;-webkit-user-select:none}
+  .thumb.dragging{opacity:.3;outline:2px dashed var(--accent)}
+  .thumb.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.9;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:scale(1.05)}
+  .thumb .imgbox{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}
+  .thumb img{max-width:100%;max-height:100%;transition:transform .2s;pointer-events:none;-webkit-touch-callout:none}
+  .thumb .num{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;border-radius:6px;padding:1px 6px}
+  .thumb .pg{position:absolute;bottom:42px;left:4px;background:#2da44e;color:#fff;font-size:11px;border-radius:6px;padding:1px 5px}
+  .thumb .pg.none{background:#6e7781}
+  .thumb .handle{position:absolute;top:0;right:0;width:38px;height:38px;display:flex;align-items:center;justify-content:center;
+       font-size:20px;color:#fff;background:rgba(0,0,0,.55);border-bottom-left-radius:10px;touch-action:none;cursor:grab}
   .thumb .tools{display:flex;border-top:1px solid var(--line)}
-  .thumb .tools button{flex:1;border:0;border-radius:0;padding:7px 0;background:transparent;font-size:15px}
+  .thumb .tools button{flex:1;border:0;border-radius:0;padding:8px 0;background:transparent;font-size:15px}
   .thumb .tools button.del{color:var(--danger)}
   .empty{color:var(--muted);text-align:center;padding:22px 8px;border:2px dashed var(--line);border-radius:12px}
-  #preview{display:block;margin:0 auto;max-width:100%;max-height:360px;box-shadow:0 2px 12px rgba(0,0,0,.35);background:#fff}
+  #preview{display:block;margin:0 auto;max-width:100%;max-height:360px;box-shadow:0 2px 12px rgba(0,0,0,.35);background:#fff;cursor:zoom-in}
   .hint{font-size:13px;color:var(--muted);margin-top:6px}
-  #wmOpts[hidden]{display:none}
+  .sub[hidden],.pnbox[hidden]{display:none}
+  .pnbox{margin:-4px 0 12px;padding:4px 10px 2px;border:1px dashed var(--line);border-radius:10px}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+  .sub{padding-left:32px}
   .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
-       padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+       padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:10}
   .bar button{flex:1;max-width:340px;padding:14px}
   #status{font-size:14px;color:var(--muted);text-align:center;min-height:20px;margin:6px 0}
   #result{display:none}
-  a.btn{display:block;text-align:center;text-decoration:none}
-  a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
   #envTip{display:none;background:#9a6700;color:#fff;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
   input[type=file]{display:none}
+  /* Viewer */
+  #viewer{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;flex-direction:column;
+          padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  #viewer[hidden]{display:none}
+  .vhead{display:flex;align-items:center;gap:8px;padding:8px 10px}
+  .vhead #vTitle{flex:1;font-weight:600}
+  .vhead button{background:#222;color:#fff;border-color:#444;padding:8px 14px}
+  #vStage{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom;position:relative}
+  #vStage.zoom{overflow:auto;display:block;touch-action:auto}
+  #vCanvas{max-width:100%;max-height:100%;background:#fff}
+  #vStage.zoom #vCanvas{max-width:none;max-height:none}
+  .vmeta{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:13px;color:#bbb}
+  .vmeta #vName{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vmeta label{display:flex;align-items:center;gap:6px;margin:0;color:#bbb;font-size:13px}
+  .vmeta input{width:76px;padding:6px 8px;background:#111;color:#fff;border-color:#444}
+  .vtools{display:flex;gap:6px;padding:8px 10px 12px}
+  .vtools button{flex:1;background:#222;color:#fff;border-color:#444;padding:12px 0;font-size:16px}
+  .vtools button.del{color:#ff7b72}
 </style>
 </head>
 <body>
@@ -76,8 +105,34 @@
     </div>
     <input id="fileIn" type="file" accept="image/*" multiple>
     <input id="camIn" type="file" accept="image/*" capture="environment">
+    <div class="sortbar">
+      <select id="sortSel" aria-label="Page order">
+        <option value="added">Order: as added</option>
+        <option value="name">Order: file name number</option>
+        <option value="date">Order: date taken</option>
+        <option value="page">Order: page no. in image</option>
+        <option value="custom">Order: custom</option>
+      </select>
+      <button id="revBtn" title="Reverse order">⇅ Reverse</button>
+    </div>
+    <div id="pnOpts" class="pnbox" hidden>
+      <div class="row">
+        <div style="flex:2 1 200px"><label for="pnFormat">Number format (optional)</label>
+          <input type="text" id="pnFormat" placeholder="e.g.  Page #   or   # of *   or   - # -" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+        <div id="pnWhereBox"><label for="pnWhere">Where is the number?</label>
+          <select id="pnWhere">
+            <option value="auto">Bottom, then top</option>
+            <option value="bottom">Bottom of page</option>
+            <option value="top">Top of page</option>
+            <option value="any">Anywhere on page</option>
+          </select></div>
+      </div>
+      <p class="hint"><b>#</b> = the page number, <b>*</b> = any other number. Examples: <code>Page #</code>, <code># of *</code>, <code>p.#</code>, <code>- # -</code>, <code>scan_#</code>.
+        Leave empty to detect automatically. The format is also used for file names.</p>
+    </div>
     <div id="grid"></div>
     <div id="empty" class="empty">No images yet. Add photos from your gallery or take one with the camera.</div>
+    <p class="hint" id="gridHint" style="display:none">Tap a picture to preview it. Drag <b>⠿</b> to reorder.</p>
   </section>
 
   <section class="card">
@@ -115,29 +170,82 @@
   </section>
 
   <section class="card">
-    <h2>3 · Watermark (optional)</h2>
-    <label class="switch"><input type="checkbox" id="wmOn"> Add a watermark</label>
-    <div id="wmOpts" hidden>
+    <h2>3 · Watermark &amp; protection (optional)</h2>
+    <button id="maxProtBtn" style="width:100%;margin-bottom:10px">🛡 Maximum protection (turn on all layers)</button>
+
+    <label class="switch"><input type="checkbox" id="wmOn"> Text watermark</label>
+    <div id="wmOpts" class="sub" hidden>
       <label for="wmText">Text</label>
       <input type="text" id="wmText" value="CONFIDENTIAL" maxlength="120">
       <div class="row">
         <div><label for="wmMode">Placement</label>
           <select id="wmMode">
+            <option value="tile">Tiled (whole page)</option>
             <option value="center">Center</option>
-            <option value="tile">Tiled (repeat)</option>
             <option value="br">Bottom right</option>
             <option value="bl">Bottom left</option>
             <option value="top">Top center</option>
           </select></div>
         <div><label for="wmColor">Color</label><input type="color" id="wmColor" value="#ff0000"></div>
       </div>
+      <div class="row">
+        <div><label for="wmStyle">Style</label>
+          <select id="wmStyle">
+            <option value="solid">Solid</option>
+            <option value="outline">Outlined (shows on light &amp; dark)</option>
+          </select></div>
+        <div><label for="wmJitter">Tile pattern</label>
+          <select id="wmJitter">
+            <option value="0">Regular grid</option>
+            <option value="1">Randomized (harder to remove)</option>
+          </select></div>
+      </div>
       <label for="wmSize">Size: <span id="wmSizeV"></span></label>
-      <input type="range" id="wmSize" min="2" max="20" value="9">
+      <input type="range" id="wmSize" min="2" max="20" value="7">
       <label for="wmOpacity">Opacity: <span id="wmOpacityV"></span></label>
       <input type="range" id="wmOpacity" min="5" max="100" value="30">
       <label for="wmAngle">Angle: <span id="wmAngleV"></span></label>
       <input type="range" id="wmAngle" min="-90" max="90" value="-35">
     </div>
+
+    <label class="switch" style="margin-top:14px"><input type="checkbox" id="lgOn"> Logo / signature image</label>
+    <div id="lgOpts" class="sub" hidden>
+      <div class="row" style="margin-top:8px">
+        <button id="lgPick">Choose image…</button>
+        <span id="lgName" class="hint" style="align-self:center">No image chosen</span>
+      </div>
+      <input id="lgIn" type="file" accept="image/*">
+      <div class="row">
+        <div><label for="lgMode">Placement</label>
+          <select id="lgMode">
+            <option value="center">Center</option>
+            <option value="tile">Tiled (whole page)</option>
+            <option value="br">Bottom right</option>
+            <option value="bl">Bottom left</option>
+            <option value="tr">Top right</option>
+          </select></div>
+      </div>
+      <label for="lgSize">Size: <span id="lgSizeV"></span></label>
+      <input type="range" id="lgSize" min="5" max="80" value="30">
+      <label for="lgOpacity">Opacity: <span id="lgOpacityV"></span></label>
+      <input type="range" id="lgOpacity" min="5" max="100" value="25">
+    </div>
+
+    <label class="switch" style="margin-top:14px"><input type="checkbox" id="secOn"> Security pattern (wavy lines, micro-text, noise)</label>
+    <div id="secOpts" class="sub" hidden>
+      <div class="row">
+        <div><label for="secColor">Color</label><input type="color" id="secColor" value="#1f6feb"></div>
+      </div>
+      <label for="secStrength">Strength: <span id="secStrengthV"></span></label>
+      <input type="range" id="secStrength" min="1" max="10" value="5">
+    </div>
+
+    <label class="switch" style="margin-top:14px"><input type="checkbox" id="stampOn"> Tracking stamp (document ID, page, date)</label>
+    <p class="hint" id="docIdHint"></p>
+
+    <p class="hint">All marks are burned into the page pixels, and each page gets a different random pattern.
+      No watermark is truly impossible to remove, but these layers make it hard and obvious.
+      The tracking ID lets you recognise copies of this PDF later.</p>
   </section>
 
   <section class="card">
@@ -158,26 +266,40 @@
 </main>
 <div class="bar"><button id="makeBtn" class="primary" disabled>Create PDF</button></div>
 
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-label="Page preview">
+  <div class="vhead"><span id="vTitle"></span><button id="vZoom">🔍</button><button id="vClose">✕ Close</button></div>
+  <div id="vStage"><canvas id="vCanvas" width="10" height="10"></canvas></div>
+  <div class="vmeta"><span id="vName"></span>
+    <label>Page no. <input id="vPageNo" type="number" inputmode="numeric" min="0" placeholder="–"></label></div>
+  <div class="vtools">
+    <button id="vPrev" title="Previous">◀</button>
+    <button id="vMoveL" title="Move earlier">⇠</button>
+    <button id="vRot" title="Rotate">⟳</button>
+    <button id="vDel" class="del" title="Remove">🗑</button>
+    <button id="vMoveR" title="Move later">⇢</button>
+    <button id="vNext" title="Next">▶</button>
+  </div>
+</div>
+
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const items = [];            // {id, url, img, rot}
+const items = [];   // {id, seq, name, taken, url, img, rot, pageNo, pageSrc}
 let nextId = 1, pdfBlob = null, pdfUrl = null;
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /* ---------- Page geometry (PDF points, 72 per inch) ---------- */
 const SIZES = { a4:[595.28,841.89], letter:[612,792], legal:[612,1008] };
-
 function rotatedDims(it){
   const w = it.img.naturalWidth, h = it.img.naturalHeight;
   return (it.rot % 180) ? [h, w] : [w, h];
 }
-
 function pageLayout(it){
   const [iw, ih] = rotatedDims(it);
   const m = +$('margin').value, size = $('pageSize').value, orient = $('orient').value;
   let pw, ph;
   if (size === 'fit'){
-    // Long side ~ A4 long side, keep image proportions
     const s = 841.89 / Math.max(iw, ih);
     pw = iw * s + 2*m; ph = ih * s + 2*m;
   } else {
@@ -185,8 +307,7 @@ function pageLayout(it){
     const land = orient === 'landscape' || (orient === 'auto' && iw > ih);
     if (land) [pw, ph] = [ph, pw];
   }
-  const aw = pw - 2*m, ah = ph - 2*m;
-  const s = Math.min(aw / iw, ah / ih);
+  const s = Math.min((pw - 2*m) / iw, (ph - 2*m) / ih);
   const dw = iw * s, dh = ih * s;
   return { pw, ph, dx:(pw-dw)/2, dy:(ph-dh)/2, dw, dh };
 }
@@ -194,59 +315,158 @@ function pageLayout(it){
 /* ---------- Render one page to a canvas ---------- */
 function renderPage(it, longPx){
   const L = pageLayout(it);
-  const k = longPx / Math.max(L.pw, L.ph);           // px per point
+  const k = longPx / Math.max(L.pw, L.ph);
   const c = document.createElement('canvas');
   c.width = Math.round(L.pw * k); c.height = Math.round(L.ph * k);
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   g.imageSmoothingQuality = 'high';
-  // image (with rotation)
   g.save();
   g.translate((L.dx + L.dw/2) * k, (L.dy + L.dh/2) * k);
   g.rotate(it.rot * Math.PI / 180);
   const [w, h] = (it.rot % 180) ? [L.dh*k, L.dw*k] : [L.dw*k, L.dh*k];
   g.drawImage(it.img, -w/2, -h/2, w, h);
   g.restore();
-  if ($('wmOn').checked) drawWatermark(g, c.width, c.height);
+  drawProtection(g, c.width, c.height, Math.max(0, items.indexOf(it)), items.length);
   return { canvas:c, pw:L.pw, ph:L.ph };
 }
+// The image alone, rotated, no page/watermark (used for page-number detection)
+function orientedCanvas(it, maxSide){
+  const [iw, ih] = rotatedDims(it);
+  const s = Math.min(1, maxSide / Math.max(iw, ih));
+  const c = document.createElement('canvas');
+  c.width = Math.round(iw * s); c.height = Math.round(ih * s);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.translate(c.width/2, c.height/2); g.rotate(it.rot * Math.PI / 180);
+  const [w, h] = (it.rot % 180) ? [c.height, c.width] : [c.width, c.height];
+  g.drawImage(it.img, -w/2, -h/2, w, h);
+  return c;
+}
+/* ---------- Watermark & protection layers ---------- */
+let docId = newDocId(), logoImg = null;
+function newDocId(){ const a = new Uint8Array(4); crypto.getRandomValues(a); return [...a].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase(); }
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function seedFor(pageIdx){ let h = 2166136261; for (const c of docId + ':' + pageIdx) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function contrastOf(hex){ const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 140 ? '#000' : '#fff'; }
+const dateStr = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 
-function drawWatermark(g, W, H){
+function drawProtection(g, W, H, pageIdx, pageCount){
+  const R = rng(seedFor(pageIdx));
+  if ($('secOn').checked) drawSecurity(g, W, H, R);
+  if ($('lgOn').checked && logoImg) drawLogo(g, W, H, R);
+  if ($('wmOn').checked) drawWatermark(g, W, H, R);
+  if ($('stampOn').checked) drawStamp(g, W, H, pageIdx, pageCount);
+}
+
+function drawSecurity(g, W, H, R){
+  const k = +$('secStrength').value, col = $('secColor').value, S = Math.min(W, H);
+  g.save();
+  g.strokeStyle = col; g.fillStyle = col;
+  // 1) guilloche-style wavy lines in two directions, random per page
+  g.lineWidth = Math.max(0.6, S / 900);
+  for (const ang of [R() * 0.6 - 0.3, Math.PI / 2 + R() * 0.6 - 0.3]){
+    g.save(); g.translate(W/2, H/2); g.rotate(ang);
+    const D = Math.hypot(W, H), n = 6 + k * 3;
+    for (let i = 0; i < n; i++){
+      const y0 = -D/2 + (i + R()) * D / n, a1 = S * (0.01 + R() * 0.03), a2 = S * (0.005 + R() * 0.02);
+      const f1 = (2 + R() * 6) * Math.PI / D, f2 = (8 + R() * 20) * Math.PI / D, p1 = R() * 7, p2 = R() * 7;
+      g.globalAlpha = 0.06 + k * 0.025;
+      g.beginPath();
+      for (let x = -D/2; x <= D/2; x += 6){ const y = y0 + a1 * Math.sin(x * f1 + p1) + a2 * Math.sin(x * f2 + p2); x === -D/2 ? g.moveTo(x, y) : g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.restore();
+  }
+  // 2) micro-text rows (very hard to inpaint cleanly)
+  const micro = ` ${($('wmText').value.trim() || 'PROTECTED').toUpperCase()} · ID ${docId} ·`;
+  const ms = Math.max(5, S / 150);
+  g.font = `${ms}px Arial, sans-serif`; g.textBaseline = 'middle'; g.globalAlpha = 0.08 + k * 0.03;
+  const line = micro.repeat(Math.ceil(Math.hypot(W, H) / Math.max(1, g.measureText(micro).width)) + 2);
+  g.save(); g.translate(W/2, H/2); g.rotate((R() - 0.5) * 0.5);
+  const D = Math.hypot(W, H), gap = ms * (10 - k * 0.6);
+  for (let y = -D/2; y < D/2; y += gap) g.fillText(line, -D/2 - R() * 200, y);
+  g.restore();
+  // 3) fine random noise speckles
+  g.globalAlpha = 0.10 + k * 0.03;
+  const dots = Math.round(W * H / 5000 * k), r0 = Math.max(0.6, S / 1500);
+  for (let i = 0; i < dots; i++){ g.fillRect(R() * W, R() * H, r0 * (0.5 + R()), r0 * (0.5 + R())); }
+  g.restore();
+}
+
+function drawLogo(g, W, H, R){
+  const S = Math.min(W, H), lw = S * (+$('lgSize').value / 100), lh = lw * logoImg.naturalHeight / logoImg.naturalWidth;
+  const mode = $('lgMode').value, pad = S * 0.03;
+  g.save(); g.globalAlpha = +$('lgOpacity').value / 100;
+  if (mode === 'tile'){
+    const sx = lw * 1.8, sy = lh * 1.8; let row = 0;
+    for (let y = -sy / 2; y < H + sy; y += sy, row++)
+      for (let x = -sx / 2 + (row % 2) * sx / 2; x < W + sx; x += sx){
+        g.save(); g.translate(x + (R() - .5) * lw * .3, y + (R() - .5) * lh * .3); g.rotate((R() - .5) * 0.4);
+        g.drawImage(logoImg, -lw/2, -lh/2, lw, lh); g.restore();
+      }
+  } else {
+    const pos = { center:[(W-lw)/2, (H-lh)/2], br:[W-lw-pad, H-lh-pad], bl:[pad, H-lh-pad], tr:[W-lw-pad, pad] }[mode];
+    g.drawImage(logoImg, pos[0], pos[1], lw, lh);
+  }
+  g.restore();
+}
+
+function drawWatermark(g, W, H, R){
   const text = $('wmText').value.trim();
   if (!text) return;
-  const mode = $('wmMode').value;
+  const mode = $('wmMode').value, color = $('wmColor').value, outline = $('wmStyle').value === 'outline', jitter = $('wmJitter').value === '1';
   const size = Math.max(6, Math.min(W, H) * (+$('wmSize').value / 100));
-  const angle = +$('wmAngle').value * Math.PI / 180;
+  const angle = +$('wmAngle').value * Math.PI / 180, alpha = +$('wmOpacity').value / 100;
   g.save();
-  g.globalAlpha = +$('wmOpacity').value / 100;
-  g.fillStyle = $('wmColor').value;
-  g.font = `bold ${size}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
-  g.textBaseline = 'middle';
+  g.globalAlpha = alpha; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const font = sz => `bold ${sz}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+  const put = (x, y, sz) => {
+    g.font = font(sz);
+    if (outline){ g.lineWidth = Math.max(1, sz * 0.08); g.strokeStyle = contrastOf(color); g.strokeText(text, x, y); }
+    g.fillStyle = color; g.fillText(text, x, y);
+  };
+  g.font = font(size);
   const tw = g.measureText(text).width;
   if (mode === 'tile'){
     g.textAlign = 'center';
     g.translate(W/2, H/2); g.rotate(angle);
-    const stepX = tw + size * 2.5, stepY = size * 4;
-    const R = Math.hypot(W, H) / 2 + stepX;
+    const stepX = tw + size * 2.5, stepY = size * 3.6;
+    const Rr = Math.hypot(W, H) / 2 + stepX;
     let row = 0;
-    for (let y = -R; y <= R; y += stepY, row++){
+    for (let y = -Rr; y <= Rr; y += stepY, row++){
       const off = (row % 2) * stepX / 2;
-      for (let x = -R; x <= R; x += stepX) g.fillText(text, x + off, y);
+      for (let x = -Rr; x <= Rr; x += stepX){
+        if (!jitter){ put(x + off, y, size); continue; }
+        g.save();
+        g.translate(x + off + (R() - .5) * stepX * .35, y + (R() - .5) * stepY * .35);
+        g.rotate((R() - .5) * 0.35);
+        g.globalAlpha = alpha * (0.7 + R() * 0.5);
+        put(0, 0, size * (0.8 + R() * 0.4));
+        g.restore();
+      }
     }
   } else if (mode === 'center'){
     g.textAlign = 'center';
     g.translate(W/2, H/2); g.rotate(angle);
-    // shrink to fit the page diagonal if very long
     const maxW = Math.hypot(W, H) * 0.85;
     if (tw > maxW){ const f = maxW / tw; g.scale(f, f); }
-    g.fillText(text, 0, 0);
+    put(0, 0, size);
   } else {
     const pad = size * 0.9;
     const pos = { br:[W-pad, H-pad, 'right'], bl:[pad, H-pad, 'left'], top:[W/2, pad, 'center'] }[mode];
     g.textAlign = pos[2];
-    g.translate(pos[0], pos[1]);
-    g.fillText(text, 0, 0);
+    put(pos[0], pos[1], size);
   }
+  g.restore();
+}
+
+function drawStamp(g, W, H, pageIdx, pageCount){
+  const sz = Math.max(7, Math.min(W, H) / 70), t = `ID ${docId} · Page ${pageIdx + 1}/${pageCount} · ${dateStr()}`;
+  g.save(); g.font = `${sz}px ui-monospace, Menlo, Consolas, monospace`; g.textBaseline = 'bottom'; g.textAlign = 'right';
+  g.globalAlpha = 0.75; g.lineWidth = sz * 0.25; g.strokeStyle = '#fff'; g.lineJoin = 'round';
+  g.strokeText(t, W - sz, H - sz * 0.6); g.fillStyle = '#333'; g.fillText(t, W - sz, H - sz * 0.6);
   g.restore();
 }
 
@@ -258,8 +478,7 @@ function buildPdf(pages){
   const f = n => (Math.round(n * 100) / 100).toString();
   const obj = (n, fn) => { offs[n] = len; put(`${n} 0 obj\n`); fn(); put('\nendobj\n'); };
   put('%PDF-1.4\n'); put(new Uint8Array([0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
-  const count = pages.length;
-  const infoN = 3 + 3*count;
+  const count = pages.length, infoN = 3 + 3*count;
   obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
   obj(2, () => put(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3+3*i} 0 R`).join(' ')}] /Count ${count} >>`));
   pages.forEach((p, i) => {
@@ -276,21 +495,21 @@ function buildPdf(pages){
   });
   const d = new Date(), z = n => String(n).padStart(2, '0');
   const date = `D:${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
-  obj(infoN, () => put(`<< /Producer (Images to PDF PWA) /CreationDate (${date}) >>`));
+  obj(infoN, () => put(`<< /Producer (Images to PDF PWA) /Keywords (ID ${docId}) /CreationDate (${date}) >>`));
   const size = infoN + 1, xref = len;
   let x = `xref\n0 ${size}\n0000000000 65535 f \n`;
   for (let n = 1; n < size; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
   put(x + `trailer\n<< /Size ${size} /Root 1 0 R /Info ${infoN} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(chunks, { type: 'application/pdf' });
 }
-
 const toJpeg = (canvas, q) => new Promise((res, rej) =>
   canvas.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(new Error('Encode failed')), 'image/jpeg', q));
 
+let busy = false;
 async function makePdf(){
-  if (!items.length) return;
+  if (!items.length || busy) return;
   const [longPx, q] = $('quality').value.split('|').map(Number);
-  $('makeBtn').disabled = true; $('result').style.display = 'none';
+  busy = true; $('makeBtn').disabled = true; invalidate();
   try {
     const pages = [];
     for (let i = 0; i < items.length; i++){
@@ -298,69 +517,307 @@ async function makePdf(){
       await new Promise(r => setTimeout(r, 0));
       const { canvas, pw, ph } = renderPage(items[i], longPx);
       pages.push({ pw, ph, w: canvas.width, h: canvas.height, jpeg: await toJpeg(canvas, q) });
-      canvas.width = canvas.height = 0;  // free memory
+      canvas.width = canvas.height = 0;
     }
     setStatus('Building PDF…');
     pdfBlob = buildPdf(pages);
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
     pdfUrl = URL.createObjectURL(pdfBlob);
-    setStatus(`✅ PDF ready: ${items.length} page${items.length > 1 ? 's' : ''}, ${(pdfBlob.size/1048576).toFixed(2)} MB`);
+    const usedId = docId, stamped = $('stampOn').checked || $('secOn').checked;
+    setStatus(`✅ PDF ready: ${items.length} page${items.length > 1 ? 's' : ''}, ${(pdfBlob.size/1048576).toFixed(2)} MB` + (stamped ? ` · ID ${usedId}` : ''));
+    docId = newDocId(); syncLabels();
     const name = fileName();
     $('downloadBtn').href = pdfUrl; $('downloadBtn').download = name;
     $('openBtn').href = pdfUrl;
-    $('result').style.display = 'flex';
-    const share = canShareFile(), ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const share = canShareFile();
     $('shareBtn').style.display = share ? '' : 'none';
-    // On iPhone the share sheet ("Save to Files") is the reliable way to save
-    $('shareBtn').classList.toggle('primary', share && ios);
-    $('downloadBtn').classList.toggle('primary', !(share && ios));
-    if (share && ios) $('result').prepend($('shareBtn'));
-    // data: URL fallback for browsers/webviews that ignore blob: downloads
+    $('shareBtn').classList.toggle('primary', share && isIOS);
+    $('downloadBtn').classList.toggle('primary', !(share && isIOS));
+    if (share && isIOS) $('result').prepend($('shareBtn'));
+    $('result').style.display = 'flex';
     const fr = new FileReader();
     fr.onload = () => { $('dataLink').href = fr.result; $('dataLink').download = name; $('altSave').style.display = ''; };
     fr.readAsDataURL(pdfBlob);
     $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (e) {
     console.error(e); setStatus('❌ ' + (e.message || e));
-  } finally { $('makeBtn').disabled = !items.length; }
+  } finally { busy = false; $('makeBtn').disabled = !items.length; }
 }
-
 function fileName(){
   let n = $('fname').value.trim().replace(/[\\/:*?"<>|]+/g, '_') || 'images';
   return n.toLowerCase().endsWith('.pdf') ? n : n + '.pdf';
 }
 function pdfFile(){ return new File([pdfBlob], fileName(), { type: 'application/pdf' }); }
 function canShareFile(){ try { return !!(navigator.canShare && pdfBlob && navigator.canShare({ files: [pdfFile()] })); } catch { return false; } }
-
 function setStatus(s){ $('status').textContent = s; }
+function invalidate(){ $('result').style.display = 'none'; $('altSave').style.display = 'none'; }
+
+/* ---------- EXIF "date taken" (JPEG) ---------- */
+async function exifDate(file){
+  try {
+    const buf = await file.slice(0, 256 * 1024).arrayBuffer(), v = new DataView(buf);
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o + 10 < v.byteLength){
+      const mk = v.getUint16(o), len = v.getUint16(o + 2);
+      if (mk === 0xFFE1 && v.getUint32(o + 4) === 0x45786966){
+        const t = o + 10, le = v.getUint16(t) === 0x4949;
+        const u16 = p => v.getUint16(t + p, le), u32 = p => v.getUint32(t + p, le);
+        const find = (off, tags) => { const n = u16(off);
+          for (let i = 0; i < n; i++){ const e = off + 2 + i*12; if (tags.includes(u16(e))) return u32(e + 8); } return null; };
+        const ifd0 = u32(4), sub = find(ifd0, [0x8769]);
+        const at = (sub != null && find(sub, [0x9003, 0x9004])) || find(ifd0, [0x0132]);
+        if (at == null) return null;
+        const s = String.fromCharCode(...new Uint8Array(buf, t + at, 19));
+        const m = s.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+        return m ? new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6]).getTime() : null;
+      }
+      if ((mk & 0xFF00) !== 0xFF00 || mk === 0xFFDA) break;
+      o += 2 + len;
+    }
+  } catch {}
+  return null;
+}
 
 /* ---------- Image list ---------- */
 function loadImage(file){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => res({ id: nextId++, url, img, rot: 0 });
+    img.onload = () => res({ url, img });
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(`Can't read ${file.name}`)); };
     img.src = url;
   });
 }
 async function addFiles(list){
   const files = [...list].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name));
+  if (!files.length) return;
   let bad = 0;
+  setStatus(`Loading ${files.length} image${files.length > 1 ? 's' : ''}…`);
   for (const f of files){
-    try { items.push(await loadImage(f)); } catch { bad++; }
+    try {
+      const { url, img } = await loadImage(f);
+      const taken = await exifDate(f);
+      const id = nextId++;
+      items.push({ id, seq: id, name: f.name || `image-${id}`, taken: taken ?? f.lastModified ?? id, url, img, rot: 0, pageNo: null, pageSrc: null });
+    } catch { bad++; }
   }
   setStatus(bad ? `⚠ ${bad} file(s) couldn't be read (format not supported by this browser).` : '');
   invalidate(); renderGrid();
+  const mode = $('sortSel').value;
+  if (mode !== 'custom' && mode !== 'added') await applySort(mode);
 }
+
+/* ---------- Sorting ---------- */
+async function applySort(mode){
+  if (mode === 'page'){
+    const ok = await detectPageNumbers();
+    if (!ok) return;
+  }
+  const cmp = {
+    added: (a, b) => a.seq - b.seq,
+    name:  (a, b) => { const fa = nameNum(a), fb = nameNum(b);
+                       return (fa == null) - (fb == null) || (fa ?? 0) - (fb ?? 0) || collator.compare(a.name, b.name) || a.seq - b.seq; },
+    date:  (a, b) => a.taken - b.taken || collator.compare(a.name, b.name),
+    page:  (a, b) => (a.pageNo == null) - (b.pageNo == null) || (a.pageNo ?? 0) - (b.pageNo ?? 0) || collator.compare(a.name, b.name),
+  }[mode];
+  if (!cmp) return;
+  items.sort(cmp);
+  invalidate(); renderGrid();
+  if (mode === 'page'){
+    const found = items.filter(i => i.pageNo != null).length;
+    setStatus(found === items.length ? `✅ Sorted by page number (found on all ${found} images).`
+      : `Sorted by page number: found on ${found} of ${items.length}. Images without a number are at the end — tap one to type its number.`);
+  }
+}
+function nameNum(it){ const fre = formatRegex(); if (!fre) return null; const m = it.name.match(fre); return m ? +m[fre.hashG] : null; }
+function markCustom(){ $('sortSel').value = 'custom'; }
+
+/* ---------- Page-number detection (offline OCR, loaded on demand) ---------- */
+let ocrLog = null, ocrPromise = null;
+const absUrl = p => new URL(p, location.href).href;
+function loadScript(src){
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+}
+function getOcr(){
+  if (!ocrPromise) ocrPromise = (async () => {
+    if (location.protocol === 'file:') throw new Error('Page-number detection needs the app opened from its web address (not as a file).');
+    if (!window.Tesseract) await loadScript('vendor/tesseract.min.js');
+    const w = await Tesseract.createWorker('eng', 1, {
+      workerPath: absUrl('vendor/worker.min.js'), corePath: absUrl('vendor/core/'), langPath: absUrl('vendor/lang'),
+      workerBlobURL: false, gzip: true, logger: m => ocrLog && ocrLog(m),
+    });
+    return w;
+  })().catch(e => { ocrPromise = null; throw e; });
+  return ocrPromise;
+}
+function formatRegex(){
+  const fmt = $('pnFormat').value.trim();
+  if (!fmt.includes('#')) return null;
+  let re = '', used = false, g = 0, hashG = 0;
+  const totals = [];   // capture groups of "*" that come after "#" (e.g. "# of *": page <= total)
+  for (const ch of fmt){
+    if (ch === '#'){ if (used) re += '\\d{1,4}'; else { re += '(\\d{1,4})'; hashG = ++g; used = true; } }
+    else if (ch === '*'){ re += '(\\d{1,4})'; g++; if (used) totals.push(g); }
+    else if (/\s/.test(ch)) re += '\\s*';
+    else if (/[-–—~]/.test(ch)) re += '\\s*[-–—~]\\s*';
+    else if (/[a-z0-9]/i.test(ch)) re += ch;
+    else re += '\\s*' + ch.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '\\s*';
+  }
+  try { const r = new RegExp(re, 'i'); r.hashG = hashG; r.totals = totals; return r; } catch { return null; }
+}
+function parsePageNo(text){
+  const fre = formatRegex();
+  if (fre){
+    const m = text.replace(/\n/g, ' ').match(fre); if (!m) return null;
+    const n = +m[fre.hashG];
+    return fre.totals.every(t => n <= +m[t]) ? n : null;
+  }
+  const t = text.replace(/[|_]/g, ' ');
+  let m = t.match(/\b(?:page|pg|p)\.?\s*[:#]?\s*(\d{1,4})\b/i); if (m) return +m[1];
+  m = t.match(/\b(\d{1,4})\s*(?:of|\/)\s*(\d{1,4})\b/i);      if (m && +m[1] <= +m[2]) return +m[1];
+  const lines = t.split('\n').map(s => s.trim()).filter(Boolean);
+  for (const l of lines){
+    const mm = l.match(/^[-–—~•.(\[\s]*(\d{1,3})[-–—~•.)\]\s]*$/);
+    if (mm) return +mm[1];
+  }
+  return null;
+}
+// Find small blocks of ink (lines / word groups) in a strip of the page
+function inkBlocks(strip){
+  const W = strip.width, H = strip.height, d = strip.getContext('2d').getImageData(0, 0, W, H).data;
+  const lum = new Float32Array(W * H); let sum = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++){ const l = d[i] * .3 + d[i+1] * .59 + d[i+2] * .11; lum[j] = l; sum += l; }
+  const thr = Math.min(150, (sum / (W * H)) * 0.62);
+  strip._lum = lum; strip._thr = thr;
+  const mx = Math.round(W * 0.02);                       // ignore page edges (shadows of photos)
+  const rows = new Uint16Array(H);
+  for (let y = 0; y < H; y++){ let c = 0; for (let x = mx; x < W - mx; x++) if (lum[y*W + x] < thr) c++; rows[y] = c; }
+  const bands = []; let y0 = -1;
+  for (let y = 0; y <= H; y++){
+    const ink = y < H && rows[y] > 0;
+    if (ink && y0 < 0) y0 = y;
+    if (!ink && y0 >= 0){ if (y - y0 >= 4) bands.push([y0, y]); y0 = -1; }
+  }
+  const out = [];
+  for (const [a, b] of bands){
+    const bh = b - a, cols = new Uint8Array(W);
+    for (let x = mx; x < W - mx; x++){ for (let y = a; y < b; y++) if (lum[y*W + x] < thr){ cols[x] = 1; break; } }
+    const gap = Math.max(8, bh * 1.6); let x0 = -1, last = -1;
+    for (let x = 0; x <= W; x++){
+      if (x < W && cols[x]){ if (x0 < 0) x0 = x; else if (x - last > gap){ out.push([x0, a, last + 1, b]); x0 = x; } last = x; }
+    }
+    if (x0 >= 0) out.push([x0, a, last + 1, b]);
+  }
+  return out;
+}
+function cropScaled(src, [x0, y0, x1, y1], target = 30){
+  const h = y1 - y0, pad = Math.round(h * 0.8) + 4, k = Math.min(5, target / h);
+  const c = document.createElement('canvas');
+  c.width = Math.round((x1 - x0 + 2*pad) * k); c.height = Math.round((h + 2*pad) * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingQuality = 'high';
+  // copy only the box itself, surrounded by white, so neighbouring text never leaks in
+  g.drawImage(src, x0, y0, x1 - x0, h, pad * k, pad * k, (x1 - x0) * k, h * k);
+  return c;
+}
+// Split a block into separate glyph groups (e.g. "-", "1", "-" or "2", "of", "4"); drop dashes/dots
+function pieces(st, [x0, y0, x1, y1]){
+  const W = st.width, lum = st._lum, thr = st._thr, h = y1 - y0, gap = Math.max(3, h * 0.3), runs = [];
+  let run = null;
+  for (let x = x0; x < x1; x++){
+    let top = -1, bot = -1;
+    for (let y = y0; y < y1; y++) if (lum[y*W + x] < thr){ if (top < 0) top = y; bot = y; }
+    if (top < 0) continue;
+    if (run && x - run.last <= gap){ run.last = x; run.top = Math.min(run.top, top); run.bot = Math.max(run.bot, bot); }
+    else { run = { first: x, last: x, top, bot }; runs.push(run); }
+  }
+  // drop dashes, dots and underlines (much shorter than the text height)
+  return runs.filter(r => r.bot - r.top + 1 >= h * 0.45).map(r => [r.first, r.top, r.last + 1, r.bot + 1]);
+}
+const fixGlyph = t => t.trim().replace(/^[lI|!\]i]$/, '1').replace(/^[Oo]$/, '0').replace(/^[Ss]$/, '5').replace(/^Z$/, '2');
+async function readPageNo(w, it){
+  const c = orientedCanvas(it, 1800), W = c.width, H = c.height;
+  const strip = (y0, y1) => { const s = document.createElement('canvas'); s.width = W; s.height = Math.max(1, Math.round((y1 - y0) * H));
+    s.getContext('2d').drawImage(c, 0, Math.round(y0 * H), W, s.height, 0, 0, W, s.height); return s; };
+  // Page numbers are usually in the footer, sometimes in the header
+  const where = $('pnWhere').value;
+  if (where === 'any'){
+    await w.setParameters({ tessedit_pageseg_mode: '3' });
+    const n = parsePageNo((await w.recognize(c)).data.text || '');
+    if (n != null) return n;
+  }
+  const zones = { auto: [[0.82, 1, true], [0, 0.12, false]], bottom: [[0.72, 1, true]], top: [[0, 0.22, false]],
+                  any: [[0.82, 1, true], [0, 0.12, false]] }[where];
+  for (const [a, b, fromBottom] of zones){
+    const st = strip(a, b);
+    let blocks = inkBlocks(st).filter(([x0, y0, x1, y1]) => (y1 - y0) < st.height * 0.6 && (x1 - x0) < W * 0.6);
+    blocks.sort((p, q) => fromBottom ? q[1] - p[1] : p[1] - q[1]);       // nearest the page edge first
+    blocks = blocks.slice(0, 6).sort((p, q) => ((p[2] - p[0]) > W * 0.25) - ((q[2] - q[0]) > W * 0.25));  // short blocks first
+    for (const blk of blocks){
+      await w.setParameters({ tessedit_pageseg_mode: '7' });
+      let n = parsePageNo((await w.recognize(cropScaled(st, blk))).data.text || '');
+      if (n != null) return n;
+      // second pass: read each glyph group on its own
+      const ps = pieces(st, blk);
+      if (ps.length && ps.length <= 6){
+        await w.setParameters({ tessedit_pageseg_mode: '7' });
+        const words = [];
+        for (const pc of ps) words.push(fixGlyph((await w.recognize(cropScaled(st, pc))).data.text || ''));
+        n = parsePageNo(words.join(' '));
+        if (n != null) return n;
+      }
+    }
+  }
+  return null;
+}
+async function detectPageNumbers(){
+  const todo = items.filter(i => !i.pageSrc);
+  if (!todo.length) return true;
+  $('sortSel').disabled = true; $('makeBtn').disabled = true;
+  try {
+    ocrLog = m => { if (m.status && /load/.test(m.status)) setStatus(`Preparing page-number reader… ${Math.round((m.progress || 0) * 100)}%`); };
+    const w = await getOcr();
+    for (let i = 0; i < todo.length; i++){
+      setStatus(`Reading page numbers… ${i + 1} of ${todo.length}`);
+      const it = todo[i];
+      if (!items.includes(it)) continue;
+      try { it.pageNo = await readPageNo(w, it); } catch (e) { console.warn(e); it.pageNo = null; }
+      it.pageSrc = it.pageNo == null ? 'none' : 'ocr';
+      renderGrid();
+    }
+    return true;
+  } catch (e) {
+    console.error(e); setStatus('❌ ' + (e.message || e)); return false;
+  } finally { ocrLog = null; $('sortSel').disabled = false; $('makeBtn').disabled = !items.length; }
+}
+// Fetch the reader once in the background so it also works offline later
+function warmOcr(){
+  if (localStorage.getItem('ocrReady') === '1' || location.protocol === 'file:' || !navigator.onLine) return;
+  const go = () => setTimeout(async () => {
+    if (ocrPromise) return;
+    try { const w = await getOcr(); localStorage.setItem('ocrReady', '1');
+          if (!busy && !$('sortSel').disabled){ await w.terminate(); ocrPromise = null; } }
+    catch (e) { console.warn('OCR warm-up failed', e); }
+  }, 4000);
+  if (navigator.serviceWorker?.controller) go();
+  else navigator.serviceWorker?.addEventListener('controllerchange', go, { once: true });
+}
+
+/* ---------- Grid ---------- */
 function renderGrid(){
   const grid = $('grid'); grid.innerHTML = '';
   $('empty').style.display = items.length ? 'none' : '';
-  $('makeBtn').disabled = !items.length;
+  $('gridHint').style.display = items.length ? '' : 'none';
+  $('makeBtn').disabled = !items.length || busy;
   $('makeBtn').textContent = items.length ? `Create PDF (${items.length} page${items.length > 1 ? 's' : ''})` : 'Create PDF';
+  const showPg = $('sortSel').value === 'page' || items.some(i => i.pageSrc === 'manual');
   items.forEach((it, i) => {
-    const d = document.createElement('div'); d.className = 'thumb';
+    const d = document.createElement('div'); d.className = 'thumb'; d.dataset.id = it.id;
+    const pg = it.pageNo != null ? `<span class="pg">p.${it.pageNo}</span>` : (showPg && it.pageSrc ? '<span class="pg none">p.?</span>' : '');
     d.innerHTML = `<div class="imgbox"><img alt="Page ${i+1}" style="transform:rotate(${it.rot}deg)"></div>
-      <span class="num">${i+1}</span>
+      <span class="num">${i+1}</span>${pg}
+      <div class="handle" title="Drag to reorder">⠿</div>
       <div class="tools">
         <button data-a="left" title="Move earlier" ${i === 0 ? 'disabled' : ''}>◀</button>
         <button data-a="rot" title="Rotate">⟳</button>
@@ -368,19 +825,135 @@ function renderGrid(){
         <button data-a="del" class="del" title="Remove">✕</button>
       </div>`;
     d.querySelector('img').src = it.url;
+    d.querySelector('.imgbox').onclick = () => openViewer(items.indexOf(it));
+    d.querySelector('.handle').addEventListener('pointerdown', e => startDrag(e, d));
     d.querySelector('.tools').onclick = e => {
       const a = e.target.closest('button')?.dataset.a; if (!a) return;
-      const idx = items.indexOf(it);
-      if (a === 'left' && idx > 0) [items[idx-1], items[idx]] = [items[idx], items[idx-1]];
-      if (a === 'right' && idx < items.length-1) [items[idx+1], items[idx]] = [items[idx], items[idx+1]];
-      if (a === 'rot') it.rot = (it.rot + 90) % 360;
-      if (a === 'del'){ URL.revokeObjectURL(it.url); items.splice(idx, 1); }
-      invalidate(); renderGrid();
+      act(a, items.indexOf(it));
     };
     grid.appendChild(d);
   });
   schedulePreview();
 }
+function act(a, idx){
+  const it = items[idx]; if (!it) return;
+  if (a === 'left' && idx > 0){ [items[idx-1], items[idx]] = [items[idx], items[idx-1]]; markCustom(); }
+  if (a === 'right' && idx < items.length-1){ [items[idx+1], items[idx]] = [items[idx], items[idx+1]]; markCustom(); }
+  if (a === 'rot'){ it.rot = (it.rot + 90) % 360; if (it.pageSrc !== 'manual'){ it.pageSrc = null; it.pageNo = null; } }
+  if (a === 'del'){ URL.revokeObjectURL(it.url); items.splice(idx, 1); }
+  invalidate(); renderGrid();
+}
+
+/* Drag to reorder (works with touch, mouse and pen) */
+function startDrag(e, thumb){
+  if (e.button > 0) return;
+  e.preventDefault();
+  const grid = $('grid'), r = thumb.getBoundingClientRect();
+  const ghost = thumb.cloneNode(true); ghost.classList.add('ghost');
+  Object.assign(ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' });
+  document.body.appendChild(ghost); thumb.classList.add('dragging');
+  const ox = e.clientX - r.left, oy = e.clientY - r.top;
+  let lastX = e.clientX, lastY = e.clientY, raf = 0;
+  const place = () => {
+    const el = document.elementFromPoint(lastX, lastY)?.closest('.thumb');
+    if (el && el !== thumb && el.parentNode === grid){
+      const er = el.getBoundingClientRect();
+      grid.insertBefore(thumb, lastX > er.left + er.width/2 ? el.nextSibling : el);
+    }
+  };
+  const move = ev => { ev.preventDefault(); lastX = ev.clientX; lastY = ev.clientY;
+    ghost.style.left = (lastX - ox) + 'px'; ghost.style.top = (lastY - oy) + 'px'; place(); };
+  const tick = () => { const H = innerHeight;
+    if (lastY < 80) scrollBy(0, -14); else if (lastY > H - 120) scrollBy(0, 14);
+    raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick);
+  const up = () => {
+    cancelAnimationFrame(raf);
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    ghost.remove(); thumb.classList.remove('dragging');
+    const order = [...grid.children].map(c => +c.dataset.id), before = items.map(i => i.id).join();
+    items.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    if (items.map(i => i.id).join() !== before){ markCustom(); invalidate(); }
+    renderGrid();
+  };
+  addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+
+/* ---------- Full-screen viewer ---------- */
+let vIdx = -1, vHist = false;
+function openViewer(i){
+  if (i < 0 || i >= items.length) return;
+  vIdx = i; $('viewer').hidden = false; document.body.style.overflow = 'hidden';
+  if (!vHist){ history.pushState({ viewer: 1 }, ''); vHist = true; }
+  drawViewer();
+}
+function closeViewer(fromPop){
+  if ($('viewer').hidden) return;
+  $('viewer').hidden = true; document.body.style.overflow = ''; $('vStage').classList.remove('zoom');
+  if (vHist && !fromPop){ vHist = false; history.back(); } else vHist = false;
+}
+addEventListener('popstate', () => closeViewer(true));
+function drawViewer(){
+  if (!items.length){ closeViewer(); return; }
+  vIdx = Math.max(0, Math.min(vIdx, items.length - 1));
+  const it = items[vIdx];
+  const { canvas } = renderPage(it, 1800);
+  const vc = $('vCanvas'); vc.width = canvas.width; vc.height = canvas.height;
+  vc.getContext('2d').drawImage(canvas, 0, 0); canvas.width = canvas.height = 0;
+  sizeZoom();
+  $('vTitle').textContent = `Page ${vIdx + 1} of ${items.length}`;
+  $('vName').textContent = it.name;
+  $('vPageNo').value = it.pageNo ?? '';
+  $('vPrev').disabled = vIdx === 0; $('vNext').disabled = vIdx === items.length - 1;
+  $('vMoveL').disabled = vIdx === 0; $('vMoveR').disabled = vIdx === items.length - 1;
+}
+function sizeZoom(){
+  const vc = $('vCanvas'), st = $('vStage');
+  vc.style.width = st.classList.contains('zoom') ? (st.clientWidth * 2.2) + 'px' : '';
+}
+function vAct(a){
+  if (a === 'prev') vIdx--;
+  else if (a === 'next') vIdx++;
+  else if (a === 'left'){ act('left', vIdx); vIdx--; }
+  else if (a === 'right'){ act('right', vIdx); vIdx++; }
+  else if (a === 'rot') act('rot', vIdx);
+  else if (a === 'del'){ if (!confirm('Remove this page?')) return; act('del', vIdx); if (!items.length) return closeViewer(); }
+  $('vStage').classList.remove('zoom');
+  drawViewer();
+}
+$('vPrev').onclick = () => vAct('prev');  $('vNext').onclick = () => vAct('next');
+$('vMoveL').onclick = () => vAct('left'); $('vMoveR').onclick = () => vAct('right');
+$('vRot').onclick = () => vAct('rot');    $('vDel').onclick = () => vAct('del');
+$('vClose').onclick = () => closeViewer();
+$('vZoom').onclick = () => { $('vStage').classList.toggle('zoom'); sizeZoom(); };
+$('vStage').addEventListener('dblclick', () => $('vZoom').click());
+$('vPageNo').addEventListener('change', () => {
+  const it = items[vIdx]; if (!it) return;
+  const v = $('vPageNo').value.trim();
+  it.pageNo = v === '' ? null : Math.max(0, parseInt(v, 10));
+  it.pageSrc = v === '' ? 'none' : 'manual';
+  if ($('sortSel').value === 'page'){ applySort('page').then(() => { vIdx = items.indexOf(it); drawViewer(); }); }
+  else renderGrid();
+});
+(() => {  // swipe left/right to change page
+  let sx = 0, sy = 0, t0 = 0;
+  const st = $('vStage');
+  st.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+  st.addEventListener('touchend', e => {
+    if (st.classList.contains('zoom') || !t0) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; t0 = 0;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5){
+      if (dx < 0 && vIdx < items.length - 1) vAct('next');
+      if (dx > 0 && vIdx > 0) vAct('prev');
+    }
+  }, { passive: true });
+})();
+addEventListener('keydown', e => {
+  if ($('viewer').hidden || e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') closeViewer();
+  if (e.key === 'ArrowLeft' && vIdx > 0) vAct('prev');
+  if (e.key === 'ArrowRight' && vIdx < items.length - 1) vAct('next');
+});
 
 /* ---------- Preview ---------- */
 let pvTimer = 0;
@@ -394,12 +967,14 @@ function drawPreview(){
   }
   const { canvas } = renderPage(items[0], 700);
   pv.width = canvas.width; pv.height = canvas.height; g.drawImage(canvas, 0, 0);
-  $('previewHint').textContent = items.length > 1 ? `Preview of page 1 of ${items.length}.` : 'Preview of your page.';
+  $('previewHint').textContent = items.length > 1 ? `Page 1 of ${items.length}. Tap it to look through every page.` : 'Tap the page to view it full screen.';
+  if (!$('viewer').hidden) drawViewer();
 }
-function invalidate(){ $('result').style.display = 'none'; $('altSave').style.display = 'none'; }
+$('preview').onclick = () => openViewer(0);
 
-/* ---------- Settings persistence & wiring ---------- */
-const SETTINGS = ['pageSize','orient','margin','quality','wmOn','wmText','wmMode','wmColor','wmSize','wmOpacity','wmAngle','fname'];
+/* ---------- Settings & wiring ---------- */
+const SETTINGS = ['pageSize','orient','margin','quality','wmOn','wmText','wmMode','wmColor','wmSize','wmOpacity','wmAngle','wmStyle','wmJitter',
+  'lgOn','lgMode','lgSize','lgOpacity','secOn','secColor','secStrength','stampOn','fname','sortSel','pnFormat','pnWhere'];
 function saveSettings(){
   const s = {}; SETTINGS.forEach(k => { const el = $(k); s[k] = el.type === 'checkbox' ? el.checked : el.value; });
   try { localStorage.setItem('img2pdf-settings', JSON.stringify(s)); } catch {}
@@ -407,54 +982,105 @@ function saveSettings(){
 function loadSettings(){
   try {
     const s = JSON.parse(localStorage.getItem('img2pdf-settings') || '{}');
+    if (s.sortSel === 'custom') s.sortSel = 'added';
     SETTINGS.forEach(k => { if (k in s){ const el = $(k); if (el.type === 'checkbox') el.checked = s[k]; else el.value = s[k]; } });
   } catch {}
 }
 function syncLabels(){
   $('wmOpts').hidden = !$('wmOn').checked;
+  $('lgOpts').hidden = !$('lgOn').checked;
+  $('secOpts').hidden = !$('secOn').checked;
+  $('lgSizeV').textContent = $('lgSize').value + '%';
+  $('lgOpacityV').textContent = $('lgOpacity').value + '%';
+  $('secStrengthV').textContent = $('secStrength').value;
+  $('docIdHint').textContent = `This document's ID: ${docId}`;
+  const sm = $('sortSel').value;
+  $('pnOpts').hidden = !(sm === 'page' || sm === 'name');
+  $('pnWhereBox').style.display = sm === 'page' ? '' : 'none';
   $('wmSizeV').textContent = $('wmSize').value;
   $('wmOpacityV').textContent = $('wmOpacity').value + '%';
   $('wmAngleV').textContent = $('wmAngle').value + '°';
 }
-SETTINGS.forEach(k => $(k).addEventListener('input', () => { syncLabels(); saveSettings(); invalidate(); schedulePreview(); }));
+SETTINGS.filter(k => !['sortSel','pnFormat','pnWhere'].includes(k)).forEach(k => $(k).addEventListener('input', () => { syncLabels(); saveSettings(); invalidate(); schedulePreview(); }));
+$('sortSel').addEventListener('change', () => { syncLabels(); saveSettings(); applySort($('sortSel').value); });
+function redetect(){
+  saveSettings();
+  items.forEach(i => { if (i.pageSrc !== 'manual'){ i.pageSrc = null; i.pageNo = null; } });
+  const m = $('sortSel').value;
+  if (m === 'page' || m === 'name') applySort(m);
+}
+$('pnFormat').addEventListener('change', redetect);
+$('pnWhere').addEventListener('change', redetect);
+$('revBtn').onclick = () => { if (items.length < 2) return; items.reverse(); markCustom(); invalidate(); renderGrid(); };
+$('fname').addEventListener('change', () => { if (pdfUrl){ $('downloadBtn').download = $('dataLink').download = fileName(); } });
 
 $('pickBtn').onclick = () => $('fileIn').click();
+$('lgPick').onclick = () => $('lgIn').click();
+function setLogo(src, name){
+  const im = new Image();
+  im.onload = () => { logoImg = im; $('lgName').textContent = name || 'Saved logo'; schedulePreview(); invalidate(); };
+  im.src = src;
+}
+$('lgIn').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    // keep a downscaled PNG copy so the logo is remembered next time
+    const im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/png');
+      try { localStorage.setItem('img2pdf-logo', JSON.stringify({ url, name: f.name })); } catch {}
+      setLogo(url, f.name);
+    };
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(f);
+};
+try { const L = JSON.parse(localStorage.getItem('img2pdf-logo') || 'null'); if (L) setLogo(L.url, L.name); } catch {}
+$('maxProtBtn').onclick = () => {
+  const set = (id, v) => { const el = $(id); if (el.type === 'checkbox') el.checked = v; else el.value = v; };
+  set('wmOn', true); set('wmMode', 'tile'); set('wmStyle', 'outline'); set('wmJitter', '1');
+  set('wmSize', 6); set('wmOpacity', 35);
+  if (!$('wmText').value.trim()) set('wmText', 'CONFIDENTIAL');
+  set('secOn', true); set('secStrength', 6); set('stampOn', true);
+  if (logoImg){ set('lgOn', true); set('lgMode', 'tile'); set('lgSize', 18); set('lgOpacity', 18); }
+  syncLabels(); saveSettings(); invalidate(); schedulePreview();
+  setStatus('🛡 All protection layers on. Check the preview, then adjust if it covers too much.');
+};
 $('camBtn').onclick = () => $('camIn').click();
 $('fileIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('camIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
-$('clearBtn').onclick = () => { if (items.length && confirm('Remove all images?')){ items.forEach(i => URL.revokeObjectURL(i.url)); items.length = 0; invalidate(); renderGrid(); } };
+$('clearBtn').onclick = () => { if (items.length && confirm('Remove all images?')){ items.forEach(i => URL.revokeObjectURL(i.url)); items.length = 0; docId = newDocId(); syncLabels(); invalidate(); renderGrid(); } };
 $('makeBtn').onclick = makePdf;
-$('fname').addEventListener('change', () => { if (pdfUrl){ $('downloadBtn').download = $('dataLink').download = fileName(); } });
-// Warn when opened somewhere that usually can't save files (file viewers, in-app browsers)
-(function(){
-  const ua = navigator.userAgent, tip = $('envTip');
-  let msg = '';
-  if (location.protocol === 'file:' || location.protocol === 'content:')
-    msg = 'You opened this as a file. If Download does not work, use <b>Share / Save to…</b>, or open the hosted link in Chrome (Android) or Safari (iPhone).';
-  if (/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//.test(ua))
-    msg = 'This looks like an in-app browser, which often blocks downloads. Use the ⋮ menu and pick <b>Open in Chrome</b> (or Safari), or use <b>Share / Save to…</b>.';
-  if (msg){ tip.innerHTML = msg; tip.style.display = 'block'; }
-})();
 $('shareBtn').onclick = async () => {
   try { await navigator.share({ files: [pdfFile()] }); }
   catch (e) { if (e.name !== 'AbortError') setStatus('Sharing failed: ' + e.message); }
 };
-// paste & drag-drop (handy on tablets / desktop)
 document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) addFiles(f); });
 document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
 
-// Install prompt (Android / Chrome)
+(function(){   // warn where saving files usually can't work
+  const ua = navigator.userAgent, tip = $('envTip');
+  let msg = '';
+  if (location.protocol === 'file:' || location.protocol === 'content:')
+    msg = 'You opened this as a file. Saving may not work here — open the app from its web address in Chrome (Android) or Safari (iPhone).';
+  if (/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//.test(ua))
+    msg = 'This looks like an in-app browser, which often blocks downloads. Use the menu and pick <b>Open in Chrome</b> (or Safari).';
+  if (msg){ tip.innerHTML = msg; tip.style.display = 'block'; }
+})();
+
 let deferred = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('installBtn').style.display = 'inline-block'; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('installBtn').style.display = 'inline-block'; });
 $('installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('installBtn').style.display = 'none'; };
-window.addEventListener('appinstalled', () => { $('installBtn').style.display = 'none'; });
+addEventListener('appinstalled', () => { $('installBtn').style.display = 'none'; });
 
-// Share target / launch from files is not needed; register offline worker
 if ('serviceWorker' in navigator && location.protocol !== 'file:'){
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(console.warn));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(warmOcr).catch(console.warn));
 }
-
 loadSettings(); syncLabels(); renderGrid();
 </script>
 </body>
