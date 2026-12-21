@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Images to PDF</title>
+<meta name="theme-color" content="#1f6feb">
+<meta name="description" content="Turn photos into a PDF with an optional watermark. Works offline; nothing leaves your device.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Img2PDF">
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#1f6feb;--danger:#f85149;}
+  @media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--card:#fff;--line:#d0d7de;--text:#1f2328;--muted:#59636e;}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);
+       padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom));}
+  header{padding:16px;display:flex;align-items:center;gap:10px}
+  header img{width:32px;height:32px}
+  h1{font-size:20px;margin:0;flex:1}
+  #installBtn{display:none}
+  main{max-width:720px;margin:0 auto;padding:0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px 14px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button:disabled{opacity:.5}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row > *{flex:1 1 140px}
+  label{display:block;font-size:14px;color:var(--muted);margin:8px 0 4px}
+  input[type=text],select,input[type=number]{width:100%;font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+  input[type=range]{width:100%}
+  input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:2px}
+  .switch{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--text);margin:0}
+  .switch input{width:22px;height:22px}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}
+  .thumb{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+  .thumb .imgbox{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .thumb img{max-width:100%;max-height:100%;transition:transform .2s}
+  .thumb .num{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;border-radius:6px;padding:1px 6px}
+  .thumb .tools{display:flex;border-top:1px solid var(--line)}
+  .thumb .tools button{flex:1;border:0;border-radius:0;padding:7px 0;background:transparent;font-size:15px}
+  .thumb .tools button.del{color:var(--danger)}
+  .empty{color:var(--muted);text-align:center;padding:22px 8px;border:2px dashed var(--line);border-radius:12px}
+  #preview{display:block;margin:0 auto;max-width:100%;max-height:360px;box-shadow:0 2px 12px rgba(0,0,0,.35);background:#fff}
+  .hint{font-size:13px;color:var(--muted);margin-top:6px}
+  #wmOpts[hidden]{display:none}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+       padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+  .bar button{flex:1;max-width:340px;padding:14px}
+  #status{font-size:14px;color:var(--muted);text-align:center;min-height:20px;margin:6px 0}
+  #result{display:none}
+  a.btn{display:block;text-align:center;text-decoration:none}
+  a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  #envTip{display:none;background:#9a6700;color:#fff;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.svg" alt="">
+  <h1>Images to PDF</h1>
+  <button id="installBtn">Install</button>
+</header>
+<main>
+  <div id="envTip"></div>
+  <section class="card">
+    <h2>1 · Images</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="pickBtn" class="primary">＋ Add images</button>
+      <button id="camBtn">📷 Camera</button>
+      <button id="clearBtn">Clear all</button>
+    </div>
+    <input id="fileIn" type="file" accept="image/*" multiple>
+    <input id="camIn" type="file" accept="image/*" capture="environment">
+    <div id="grid"></div>
+    <div id="empty" class="empty">No images yet. Add photos from your gallery or take one with the camera.</div>
+  </section>
+
+  <section class="card">
+    <h2>2 · Page</h2>
+    <div class="row">
+      <div><label for="pageSize">Page size</label>
+        <select id="pageSize">
+          <option value="a4">A4</option>
+          <option value="letter">US Letter</option>
+          <option value="legal">US Legal</option>
+          <option value="fit">Same as image</option>
+        </select></div>
+      <div><label for="orient">Orientation</label>
+        <select id="orient">
+          <option value="auto">Auto (per image)</option>
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label for="margin">Margin</label>
+        <select id="margin">
+          <option value="0">None</option>
+          <option value="18" selected>Small</option>
+          <option value="36">Medium</option>
+          <option value="72">Large</option>
+        </select></div>
+      <div><label for="quality">Quality</label>
+        <select id="quality">
+          <option value="1400|0.72">Small file</option>
+          <option value="2200|0.82" selected>Standard</option>
+          <option value="3300|0.9">High</option>
+        </select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3 · Watermark (optional)</h2>
+    <label class="switch"><input type="checkbox" id="wmOn"> Add a watermark</label>
+    <div id="wmOpts" hidden>
+      <label for="wmText">Text</label>
+      <input type="text" id="wmText" value="CONFIDENTIAL" maxlength="120">
+      <div class="row">
+        <div><label for="wmMode">Placement</label>
+          <select id="wmMode">
+            <option value="center">Center</option>
+            <option value="tile">Tiled (repeat)</option>
+            <option value="br">Bottom right</option>
+            <option value="bl">Bottom left</option>
+            <option value="top">Top center</option>
+          </select></div>
+        <div><label for="wmColor">Color</label><input type="color" id="wmColor" value="#ff0000"></div>
+      </div>
+      <label for="wmSize">Size: <span id="wmSizeV"></span></label>
+      <input type="range" id="wmSize" min="2" max="20" value="9">
+      <label for="wmOpacity">Opacity: <span id="wmOpacityV"></span></label>
+      <input type="range" id="wmOpacity" min="5" max="100" value="30">
+      <label for="wmAngle">Angle: <span id="wmAngleV"></span></label>
+      <input type="range" id="wmAngle" min="-90" max="90" value="-35">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Preview &amp; save</h2>
+    <canvas id="preview" width="10" height="10"></canvas>
+    <p class="hint" id="previewHint">The preview shows the first page.</p>
+    <label for="fname">File name</label>
+    <input type="text" id="fname" value="images">
+    <div id="status"></div>
+    <div id="result" class="row">
+      <a id="downloadBtn" class="btn primary" href="#" download="images.pdf">⬇ Download PDF</a>
+      <button id="shareBtn">⬆ Share / Save to Files</button>
+      <a id="openBtn" class="btn" href="#" target="_blank" rel="noopener">Open PDF</a>
+    </div>
+    <p class="hint" id="altSave" style="display:none">Not saving? <a id="dataLink" href="#" download="images.pdf">Tap here</a> (or press and hold it, then choose <b>Download link</b>).</p>
+    <p class="hint">Everything runs on your phone. Your images are never uploaded.</p>
+  </section>
+</main>
+<div class="bar"><button id="makeBtn" class="primary" disabled>Create PDF</button></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const items = [];            // {id, url, img, rot}
+let nextId = 1, pdfBlob = null, pdfUrl = null;
+
+/* ---------- Page geometry (PDF points, 72 per inch) ---------- */
+const SIZES = { a4:[595.28,841.89], letter:[612,792], legal:[612,1008] };
+
+function rotatedDims(it){
+  const w = it.img.naturalWidth, h = it.img.naturalHeight;
+  return (it.rot % 180) ? [h, w] : [w, h];
+}
+
+function pageLayout(it){
+  const [iw, ih] = rotatedDims(it);
+  const m = +$('margin').value, size = $('pageSize').value, orient = $('orient').value;
+  let pw, ph;
+  if (size === 'fit'){
+    // Long side ~ A4 long side, keep image proportions
+    const s = 841.89 / Math.max(iw, ih);
+    pw = iw * s + 2*m; ph = ih * s + 2*m;
+  } else {
+    [pw, ph] = SIZES[size];
+    const land = orient === 'landscape' || (orient === 'auto' && iw > ih);
+    if (land) [pw, ph] = [ph, pw];
+  }
+  const aw = pw - 2*m, ah = ph - 2*m;
+  const s = Math.min(aw / iw, ah / ih);
+  const dw = iw * s, dh = ih * s;
+  return { pw, ph, dx:(pw-dw)/2, dy:(ph-dh)/2, dw, dh };
+}
+
+/* ---------- Render one page to a canvas ---------- */
+function renderPage(it, longPx){
+  const L = pageLayout(it);
+  const k = longPx / Math.max(L.pw, L.ph);           // px per point
+  const c = document.createElement('canvas');
+  c.width = Math.round(L.pw * k); c.height = Math.round(L.ph * k);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingQuality = 'high';
+  // image (with rotation)
+  g.save();
+  g.translate((L.dx + L.dw/2) * k, (L.dy + L.dh/2) * k);
+  g.rotate(it.rot * Math.PI / 180);
+  const [w, h] = (it.rot % 180) ? [L.dh*k, L.dw*k] : [L.dw*k, L.dh*k];
+  g.drawImage(it.img, -w/2, -h/2, w, h);
+  g.restore();
+  if ($('wmOn').checked) drawWatermark(g, c.width, c.height);
+  return { canvas:c, pw:L.pw, ph:L.ph };
+}
+
+function drawWatermark(g, W, H){
+  const text = $('wmText').value.trim();
+  if (!text) return;
+  const mode = $('wmMode').value;
+  const size = Math.max(6, Math.min(W, H) * (+$('wmSize').value / 100));
+  const angle = +$('wmAngle').value * Math.PI / 180;
+  g.save();
+  g.globalAlpha = +$('wmOpacity').value / 100;
+  g.fillStyle = $('wmColor').value;
+  g.font = `bold ${size}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+  g.textBaseline = 'middle';
+  const tw = g.measureText(text).width;
+  if (mode === 'tile'){
+    g.textAlign = 'center';
+    g.translate(W/2, H/2); g.rotate(angle);
+    const stepX = tw + size * 2.5, stepY = size * 4;
+    const R = Math.hypot(W, H) / 2 + stepX;
+    let row = 0;
+    for (let y = -R; y <= R; y += stepY, row++){
+      const off = (row % 2) * stepX / 2;
+      for (let x = -R; x <= R; x += stepX) g.fillText(text, x + off, y);
+    }
+  } else if (mode === 'center'){
+    g.textAlign = 'center';
+    g.translate(W/2, H/2); g.rotate(angle);
+    // shrink to fit the page diagonal if very long
+    const maxW = Math.hypot(W, H) * 0.85;
+    if (tw > maxW){ const f = maxW / tw; g.scale(f, f); }
+    g.fillText(text, 0, 0);
+  } else {
+    const pad = size * 0.9;
+    const pos = { br:[W-pad, H-pad, 'right'], bl:[pad, H-pad, 'left'], top:[W/2, pad, 'center'] }[mode];
+    g.textAlign = pos[2];
+    g.translate(pos[0], pos[1]);
+    g.fillText(text, 0, 0);
+  }
+  g.restore();
+}
+
+/* ---------- Minimal PDF writer (JPEG pages, DCTDecode) ---------- */
+function buildPdf(pages){
+  const enc = new TextEncoder(), chunks = [], offs = [];
+  let len = 0;
+  const put = d => { const b = typeof d === 'string' ? enc.encode(d) : d; chunks.push(b); len += b.length; };
+  const f = n => (Math.round(n * 100) / 100).toString();
+  const obj = (n, fn) => { offs[n] = len; put(`${n} 0 obj\n`); fn(); put('\nendobj\n'); };
+  put('%PDF-1.4\n'); put(new Uint8Array([0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
+  const count = pages.length;
+  const infoN = 3 + 3*count;
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3+3*i} 0 R`).join(' ')}] /Count ${count} >>`));
+  pages.forEach((p, i) => {
+    const pn = 3 + 3*i, cn = pn + 1, im = pn + 2;
+    obj(pn, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(p.pw)} ${f(p.ph)}] ` +
+      `/Resources << /XObject << /Im${i} ${im} 0 R >> /ProcSet [/PDF /ImageC] >> /Contents ${cn} 0 R >>`));
+    const cs = `q ${f(p.pw)} 0 0 ${f(p.ph)} 0 0 cm /Im${i} Do Q`;
+    obj(cn, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(im, () => {
+      put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB ` +
+          `/BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`);
+      put(p.jpeg); put('\nendstream');
+    });
+  });
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const date = `D:${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+  obj(infoN, () => put(`<< /Producer (Images to PDF PWA) /CreationDate (${date}) >>`));
+  const size = infoN + 1, xref = len;
+  let x = `xref\n0 ${size}\n0000000000 65535 f \n`;
+  for (let n = 1; n < size; n++) x += String(offs[n]).padStart(10, '0') + ' 00000 n \n';
+  put(x + `trailer\n<< /Size ${size} /Root 1 0 R /Info ${infoN} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks, { type: 'application/pdf' });
+}
+
+const toJpeg = (canvas, q) => new Promise((res, rej) =>
+  canvas.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : rej(new Error('Encode failed')), 'image/jpeg', q));
+
+async function makePdf(){
+  if (!items.length) return;
+  const [longPx, q] = $('quality').value.split('|').map(Number);
+  $('makeBtn').disabled = true; $('result').style.display = 'none';
+  try {
+    const pages = [];
+    for (let i = 0; i < items.length; i++){
+      setStatus(`Rendering page ${i+1} of ${items.length}…`);
+      await new Promise(r => setTimeout(r, 0));
+      const { canvas, pw, ph } = renderPage(items[i], longPx);
+      pages.push({ pw, ph, w: canvas.width, h: canvas.height, jpeg: await toJpeg(canvas, q) });
+      canvas.width = canvas.height = 0;  // free memory
+    }
+    setStatus('Building PDF…');
+    pdfBlob = buildPdf(pages);
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(pdfBlob);
+    setStatus(`✅ PDF ready: ${items.length} page${items.length > 1 ? 's' : ''}, ${(pdfBlob.size/1048576).toFixed(2)} MB`);
+    const name = fileName();
+    $('downloadBtn').href = pdfUrl; $('downloadBtn').download = name;
+    $('openBtn').href = pdfUrl;
+    $('result').style.display = 'flex';
+    const share = canShareFile(), ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('shareBtn').style.display = share ? '' : 'none';
+    // On iPhone the share sheet ("Save to Files") is the reliable way to save
+    $('shareBtn').classList.toggle('primary', share && ios);
+    $('downloadBtn').classList.toggle('primary', !(share && ios));
+    if (share && ios) $('result').prepend($('shareBtn'));
+    // data: URL fallback for browsers/webviews that ignore blob: downloads
+    const fr = new FileReader();
+    fr.onload = () => { $('dataLink').href = fr.result; $('dataLink').download = name; $('altSave').style.display = ''; };
+    fr.readAsDataURL(pdfBlob);
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    console.error(e); setStatus('❌ ' + (e.message || e));
+  } finally { $('makeBtn').disabled = !items.length; }
+}
+
+function fileName(){
+  let n = $('fname').value.trim().replace(/[\\/:*?"<>|]+/g, '_') || 'images';
+  return n.toLowerCase().endsWith('.pdf') ? n : n + '.pdf';
+}
+function pdfFile(){ return new File([pdfBlob], fileName(), { type: 'application/pdf' }); }
+function canShareFile(){ try { return !!(navigator.canShare && pdfBlob && navigator.canShare({ files: [pdfFile()] })); } catch { return false; } }
+
+function setStatus(s){ $('status').textContent = s; }
+
+/* ---------- Image list ---------- */
+function loadImage(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => res({ id: nextId++, url, img, rot: 0 });
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(`Can't read ${file.name}`)); };
+    img.src = url;
+  });
+}
+async function addFiles(list){
+  const files = [...list].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name));
+  let bad = 0;
+  for (const f of files){
+    try { items.push(await loadImage(f)); } catch { bad++; }
+  }
+  setStatus(bad ? `⚠ ${bad} file(s) couldn't be read (format not supported by this browser).` : '');
+  invalidate(); renderGrid();
+}
+function renderGrid(){
+  const grid = $('grid'); grid.innerHTML = '';
+  $('empty').style.display = items.length ? 'none' : '';
+  $('makeBtn').disabled = !items.length;
+  $('makeBtn').textContent = items.length ? `Create PDF (${items.length} page${items.length > 1 ? 's' : ''})` : 'Create PDF';
+  items.forEach((it, i) => {
+    const d = document.createElement('div'); d.className = 'thumb';
+    d.innerHTML = `<div class="imgbox"><img alt="Page ${i+1}" style="transform:rotate(${it.rot}deg)"></div>
+      <span class="num">${i+1}</span>
+      <div class="tools">
+        <button data-a="left" title="Move earlier" ${i === 0 ? 'disabled' : ''}>◀</button>
+        <button data-a="rot" title="Rotate">⟳</button>
+        <button data-a="right" title="Move later" ${i === items.length-1 ? 'disabled' : ''}>▶</button>
+        <button data-a="del" class="del" title="Remove">✕</button>
+      </div>`;
+    d.querySelector('img').src = it.url;
+    d.querySelector('.tools').onclick = e => {
+      const a = e.target.closest('button')?.dataset.a; if (!a) return;
+      const idx = items.indexOf(it);
+      if (a === 'left' && idx > 0) [items[idx-1], items[idx]] = [items[idx], items[idx-1]];
+      if (a === 'right' && idx < items.length-1) [items[idx+1], items[idx]] = [items[idx], items[idx+1]];
+      if (a === 'rot') it.rot = (it.rot + 90) % 360;
+      if (a === 'del'){ URL.revokeObjectURL(it.url); items.splice(idx, 1); }
+      invalidate(); renderGrid();
+    };
+    grid.appendChild(d);
+  });
+  schedulePreview();
+}
+
+/* ---------- Preview ---------- */
+let pvTimer = 0;
+function schedulePreview(){ clearTimeout(pvTimer); pvTimer = setTimeout(drawPreview, 120); }
+function drawPreview(){
+  const pv = $('preview'), g = pv.getContext('2d');
+  if (!items.length){
+    pv.width = 300; pv.height = 424; g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 424);
+    g.fillStyle = '#aaa'; g.font = '16px system-ui'; g.textAlign = 'center'; g.fillText('No images', 150, 212);
+    $('previewHint').textContent = 'Add images to see a preview.'; return;
+  }
+  const { canvas } = renderPage(items[0], 700);
+  pv.width = canvas.width; pv.height = canvas.height; g.drawImage(canvas, 0, 0);
+  $('previewHint').textContent = items.length > 1 ? `Preview of page 1 of ${items.length}.` : 'Preview of your page.';
+}
+function invalidate(){ $('result').style.display = 'none'; $('altSave').style.display = 'none'; }
+
+/* ---------- Settings persistence & wiring ---------- */
+const SETTINGS = ['pageSize','orient','margin','quality','wmOn','wmText','wmMode','wmColor','wmSize','wmOpacity','wmAngle','fname'];
+function saveSettings(){
+  const s = {}; SETTINGS.forEach(k => { const el = $(k); s[k] = el.type === 'checkbox' ? el.checked : el.value; });
+  try { localStorage.setItem('img2pdf-settings', JSON.stringify(s)); } catch {}
+}
+function loadSettings(){
+  try {
+    const s = JSON.parse(localStorage.getItem('img2pdf-settings') || '{}');
+    SETTINGS.forEach(k => { if (k in s){ const el = $(k); if (el.type === 'checkbox') el.checked = s[k]; else el.value = s[k]; } });
+  } catch {}
+}
+function syncLabels(){
+  $('wmOpts').hidden = !$('wmOn').checked;
+  $('wmSizeV').textContent = $('wmSize').value;
+  $('wmOpacityV').textContent = $('wmOpacity').value + '%';
+  $('wmAngleV').textContent = $('wmAngle').value + '°';
+}
+SETTINGS.forEach(k => $(k).addEventListener('input', () => { syncLabels(); saveSettings(); invalidate(); schedulePreview(); }));
+
+$('pickBtn').onclick = () => $('fileIn').click();
+$('camBtn').onclick = () => $('camIn').click();
+$('fileIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('camIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('clearBtn').onclick = () => { if (items.length && confirm('Remove all images?')){ items.forEach(i => URL.revokeObjectURL(i.url)); items.length = 0; invalidate(); renderGrid(); } };
+$('makeBtn').onclick = makePdf;
+$('fname').addEventListener('change', () => { if (pdfUrl){ $('downloadBtn').download = $('dataLink').download = fileName(); } });
+// Warn when opened somewhere that usually can't save files (file viewers, in-app browsers)
+(function(){
+  const ua = navigator.userAgent, tip = $('envTip');
+  let msg = '';
+  if (location.protocol === 'file:' || location.protocol === 'content:')
+    msg = 'You opened this as a file. If Download does not work, use <b>Share / Save to…</b>, or open the hosted link in Chrome (Android) or Safari (iPhone).';
+  if (/; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|GSA\//.test(ua))
+    msg = 'This looks like an in-app browser, which often blocks downloads. Use the ⋮ menu and pick <b>Open in Chrome</b> (or Safari), or use <b>Share / Save to…</b>.';
+  if (msg){ tip.innerHTML = msg; tip.style.display = 'block'; }
+})();
+$('shareBtn').onclick = async () => {
+  try { await navigator.share({ files: [pdfFile()] }); }
+  catch (e) { if (e.name !== 'AbortError') setStatus('Sharing failed: ' + e.message); }
+};
+// paste & drag-drop (handy on tablets / desktop)
+document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) addFiles(f); });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+
+// Install prompt (Android / Chrome)
+let deferred = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('installBtn').style.display = 'inline-block'; });
+$('installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('installBtn').style.display = 'none'; };
+window.addEventListener('appinstalled', () => { $('installBtn').style.display = 'none'; });
+
+// Share target / launch from files is not needed; register offline worker
+if ('serviceWorker' in navigator && location.protocol !== 'file:'){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(console.warn));
+}
+
+loadSettings(); syncLabels(); renderGrid();
+</script>
+</body>
+</html>
